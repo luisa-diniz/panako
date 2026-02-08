@@ -1,0 +1,67 @@
+name: CI/CD Pipeline - DevSecOps
+
+on:
+  pull_request:
+    branches: [ "main" ]
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build-test-security:
+    name: Build, Test & Security
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout do código
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Setup do ambiente (exemplo Node.js)
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      # 3. Instala dependências
+      - name: Install dependencies
+        run: npm install
+
+      # 4. Lint (qualidade de código)
+      - name: Run Lint
+        run: npm run lint
+
+      # 5. Testes unitários
+      - name: Run Tests
+        run: npm test
+
+      # 6. SAST – Análise estática de segurança
+      - name: Run SAST (CodeQL)
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+
+      # 7. SCA – Verificação de dependências vulneráveis
+      - name: Dependency Vulnerability Scan
+        uses: actions/dependency-review-action@v4
+
+  deploy:
+    name: Deploy Homologação
+    needs: build-test-security
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 8. Build da imagem Docker
+      - name: Build Docker Image
+        run: docker build -t tech-challenge-app .
+
+      # 9. Deploy (exemplo conceitual)
+      - name: Deploy to AWS (Homologação)
+        run: |
+          echo "Deploy automatizado em ambiente de homologação"
